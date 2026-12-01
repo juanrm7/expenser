@@ -41,10 +41,10 @@ test('migrations are idempotent and recorded', async (t) => {
     'SELECT (SELECT COUNT(*) FROM User) AS users, (SELECT COUNT(*) FROM __drizzle_migrations) AS migrations',
   )
   reopened.client.close()
-  assert.deepEqual({ ...rows[0] }, { users: 1, migrations: 2 })
+  assert.deepEqual({ ...rows[0] }, { users: 1, migrations: 1 })
 })
 
-test('a database the Rust backend migrated, like production, is adopted', async (t) => {
+test('a database the Rust backend migrated, like production, is adopted unchanged', async (t) => {
   const url = `file:${await tempDatabase(t)}`
   const existing = createClient({ url })
   await existing.executeMultiple(await readFile(new URL('fixtures/rust-era-schema.sql', import.meta.url), 'utf8'))
@@ -56,11 +56,8 @@ test('a database the Rust backend migrated, like production, is adopted', async 
       '2026-10-01T15:00:00.000+00:00', '2026-10-01T15:00:00.000+00:00');
     INSERT INTO Session VALUES ('rust-session', 1, '${later(10)}', '2026-10-01T15:00:00.000+00:00');
     INSERT INTO Category VALUES (1, 'Food', '#f97316', 1);
-    INSERT INTO Expense VALUES (1, 'Lunch', 1234.5, 'Food', '2026-10-20T14:31:07.215+00:00',
+    INSERT INTO Expense VALUES (1, 'Lunch', 1234.5, 'Food', '2026-10-20T03:00:00.000+00:00',
       '2026-10-20T15:00:00.000+00:00', 1);
-    -- Given the date 2026-10-17 (a Saturday) on the droplet, in UTC.
-    INSERT INTO Expense VALUES (2, 'Groceries', 100, 'Food', '2026-10-17T00:00:00.000+00:00',
-      '2026-10-17T15:00:00.000+00:00', 1);
     INSERT INTO ApiKey VALUES (1, 'Script', 'exp_rustkey1', '${hashToken('exp_rust-key')}', NULL,
       '2026-10-01T15:00:00.000+00:00', 1);
     INSERT INTO OAuthClient VALUES ('rust-client', 'Claude', '["https://claude.ai/api/mcp/auth_callback"]',
@@ -75,7 +72,7 @@ test('a database the Rust backend migrated, like production, is adopted', async 
   t.after(() => client.close())
   assert.deepEqual(await schemaOf(url), before)
   const recorded = await client.execute('SELECT COUNT(*) AS count FROM __drizzle_migrations')
-  assert.equal(recorded.rows[0]!.count, 2)
+  assert.equal(recorded.rows[0]!.count, 1)
 
   const app = buildApp({ db, config, now: () => NOW }, { requestLog: false })
   t.after(() => app.close())
@@ -87,15 +84,8 @@ test('a database the Rust backend migrated, like production, is adopted', async 
   assert.deepEqual(me.body, { id: 1, name: 'Ana', email: 'ana@example.com', expendableAmountPerWeek: 50000, role: 'user' })
   assert.equal((await get('/auth/me', { authorization: 'Bearer exp_rust-key' })).body.id, 1)
   const summary = await get('/expenses/summary', { authorization: 'Bearer exp_rust-key' })
-  // The UTC-era date moved to Argentina's midnight, so it's still the week's first day, not Friday.
-  assert.deepEqual(
-    summary.body.expenses.map((e: { createdAt: string; date: string }) => [e.createdAt, e.date]),
-    [
-      ['2026-10-20T14:31:07.215Z', '2026-10-20'],
-      ['2026-10-17T03:00:00.000Z', '2026-10-17'],
-    ],
-  )
-  assert.equal(summary.body.spent, 1334.5)
+  assert.deepEqual(summary.body.expenses.map((e: { createdAt: string }) => e.createdAt), ['2026-10-20T03:00:00.000Z'])
+  assert.equal(summary.body.spent, 1234.5)
 
   const login = await app.inject({
     method: 'POST',
