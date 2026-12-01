@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
+import { loadConfig } from '../src/config.js'
 import { encodeTimestamp } from '../src/db/schema.js'
 import { iso, NOW, TestApp, USER_1 } from './helpers.js'
 
@@ -234,4 +235,10 @@ test('HTTP plumbing', async (t) => {
 
   const cors = await app.request('GET', '/expenses', undefined, { ...USER_1, origin: 'http://localhost:4321' })
   assert.equal(cors.headers['access-control-expose-headers'], 'x-correlation-id')
+})
+
+test("the calendar is Argentina's wherever the server runs, unless TZ names another zone", () => {
+  assert.equal(loadConfig({}).timeZone, 'America/Argentina/Buenos_Aires')
+  assert.equal(loadConfig({ TZ: 'Europe/Madrid' }).timeZone, 'Europe/Madrid')
+  assert.throws(() => loadConfig({ TZ: 'Mars/Olympus_Mons' }), /TZ must be an IANA time zone/)
 })

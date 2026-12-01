@@ -16,6 +16,9 @@ if (existsSync(envFile)) process.loadEnvFile(envFile)
 
 try {
   const config = loadConfig()
+  // Calendar dates follow the process's local time zone (lib/dates.ts). Without this they'd follow
+  // the host's, UTC on the droplet, where Argentina's 9pm is already tomorrow.
+  process.env.TZ = config.timeZone
   const { client, db } = await openDatabase(config.databaseUrl, config.databaseAuthToken)
   const app = buildApp({ db, config, now: () => new Date() })
 
@@ -30,7 +33,7 @@ try {
   }
 
   await app.listen({ host: config.host, port: config.port })
-  process.stdout.write(`${GREEN}${BOLD}✓ Server listening on http://${config.host}:${config.port}${RESET}\n`)
+  process.stdout.write(`${GREEN}${BOLD}✓ Server listening on http://${config.host}:${config.port}${RESET} (${config.timeZone})\n`)
 } catch (err) {
   process.stderr.write(`${RED}${BOLD}✗ Failed to start server${RESET}\n`)
   console.error(err)

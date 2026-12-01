@@ -232,7 +232,7 @@ cp apps/backend/.env.example apps/backend/.env
 | `SESSION_COOKIE_SECURE` | `false` | Set `true` in production so session cookies require HTTPS |
 | `SESSION_COOKIE_SAMESITE` | `lax` | Cookie `SameSite` policy. `lax` works for `expenser.*` + `expenser-api.*` (same site); `none` only if they're on different sites |
 
-Weeks and months follow the server's local time zone (`TZ`).
+Today, weeks and months follow Argentina's calendar (`America/Argentina/Buenos_Aires`) wherever the server runs; set `TZ` to another IANA time zone to change it.
 
 ### Commands
 
