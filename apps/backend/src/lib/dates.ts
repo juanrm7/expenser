@@ -1,4 +1,5 @@
-// Calendar logic, in the server's local time zone (`TZ`). Weeks run Saturday through Friday.
+// Calendar logic, in the process's local time zone: Argentina's by default, set from `TZ` by
+// server.ts (see `timeZone` in config.ts). Weeks run Saturday through Friday.
 //
 // A calendar date is a `YYYY-MM-DD` string in the API, and the `Date` of its local midnight here.
 

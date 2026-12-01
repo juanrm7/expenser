@@ -197,8 +197,9 @@ for scripts (`Authorization: Bearer exp_...`).
 "Required" accepts a session cookie or an API key; "session only" rejects API keys with 403.
 
 **Weekly/monthly summary (`summarize` in `expenses.service.ts`):**
-- Weeks run **Saturday through Friday** (see `weekStart` in `lib/dates.ts`), in the server's local
-  time zone (`TZ`).
+- Weeks run **Saturday through Friday** (see `weekStart` in `lib/dates.ts`), in the process's local
+  time zone: `America/Argentina/Buenos_Aires` unless `TZ` names another (config `timeZone`, applied
+  by `server.ts`). Not the host's: the droplet runs in UTC, where Argentina's 9pm is tomorrow.
   Optional `weekStart` selects a previous Saturday; future weeks are rejected. Responses include
   `currentWeekStart` and `today`; summary expenses include a calendar `date` for consistent editing
   across browser/server time zones. Queries are bounded by both ends of the selected week.
@@ -281,6 +282,7 @@ API_URL=http://localhost:3001       # Public API URL: OAuth issuer, MCP URL base
 WEBAPP_URL=http://localhost:4321    # Allowed CORS origin; OAuth consent page lives there
 SESSION_COOKIE_SECURE=false         # true in production (HTTPS-only cookies)
 SESSION_COOKIE_SAMESITE=lax         # lax in prod too (expenser.* + expenser-api.* are same-site)
+TZ=America/Argentina/Buenos_Aires   # Calendar (today, weeks, months); this is the default
 ```
 
 All of them are optional locally. `server.ts` loads `apps/backend/.env` (resolved from the module,
@@ -470,7 +472,7 @@ OAuthGrant  (id PK, clientId → OAuthClient, userId → User, accessTokenHash U
   handler resolves `categoryId` → `category.name` at write time. Deleting a category does not
   affect existing expenses.
 - `Expense.createdAt` is when the expense happened: now by default, or the start of the local day
-  given as `date`.
+  given as `date` (03:00 UTC in Argentina).
 - Every `Category`/`Expense`/`Session`/`ApiKey` row is scoped to a `User` via `userId` with
   `ON DELETE CASCADE`.
 

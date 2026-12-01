@@ -31,6 +31,7 @@ export const config: Config = {
   cookieSameSite: 'lax',
   databaseUrl: '',
   databaseAuthToken: '',
+  timeZone: 'America/Argentina/Buenos_Aires',
 }
 
 export interface TestResponse {
